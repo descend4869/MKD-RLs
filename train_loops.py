@@ -269,7 +269,7 @@ def train(train_loader, model, criterion_list, optimizer, epoch, device,
         for idx in range(len(teacher_models)):
             sample_kd_loss = sample_kd_loss + logits_actions[:, idx] * criterion_div(logits, teacher_logits[idx].detach(), unreduce=True)
             sample_feat_loss = sample_feat_loss + (feature_actions[:, idx] * feat_kd_func(trans_student_features[idx], teacher_features[idx]))
-        reward = -(sample_ce_loss + sample_kd_loss+ args.feat_weight * sample_feat_loss)
+        reward = -(sample_ce_loss + alpha * sample_kd_loss + args.feat_weight * sample_feat_loss)
         rewards_mean = reward.mean() 
         rewards_std = reward.std()
         normalized_reward = (reward - rewards_mean) / rewards_std

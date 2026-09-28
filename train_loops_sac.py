@@ -77,11 +77,11 @@ def train_rl(args, epoch, replay_buffer, actor, actor_optimizer,
         target_q1 = target_critic_1(next_states, next_logits_actions, next_feature_actions)
         target_q2 = target_critic_2(next_states, next_logits_actions, next_feature_actions) # target_q2 = target_q1 
         
-        target_q = torch.min(target_q1, target_q2)
-        # next_log_prob = next_action_normal.log_prob(next_eps)
-        # next_log_prob -= torch.log(1 - next_action.pow(2) + 1e-6)
-        # next_log_prob = next_log_prob.sum(dim=1, keepdim=True)
-        # target_q = torch.min(target_q1, target_q2) - H_alpha * next_log_prob
+        # target_q = torch.min(target_q1, target_q2)
+        next_log_prob = next_action_normal.log_prob(next_eps)
+        next_log_prob -= torch.log(1 - next_action.pow(2) + 1e-6)
+        next_log_prob = next_log_prob.sum(dim=1, keepdim=True)
+        target_q = torch.min(target_q1, target_q2) - H_alpha * next_log_prob
 
         target_q = rewards + gamma * target_q # Bellman backup  
     current_q1 = critic_1(states, actions[:, :teacher_num], actions[:, teacher_num:])
@@ -238,7 +238,7 @@ def train_sac(train_loader, model, criterion_list, optimizer, epoch, device,
         for idx in range(len(teacher_models)):
             sample_kd_loss = sample_kd_loss + logits_actions[:, idx] * criterion_div(logits, teacher_logits[idx].detach(), unreduce=True)
             sample_feat_loss = sample_feat_loss + (feature_actions[:, idx] * feat_kd_func(trans_student_features[idx], teacher_features[idx]))
-        reward = -(sample_ce_loss + sample_kd_loss+ args.feat_weight * sample_feat_loss)
+        reward = -(sample_ce_loss + alpha * sample_kd_loss+ args.feat_weight * sample_feat_loss)
         rewards_mean = reward.mean() 
         rewards_std = reward.std()
         normalized_reward = (reward - rewards_mean) / rewards_std
